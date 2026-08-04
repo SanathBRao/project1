@@ -3,7 +3,8 @@ import { Badge } from '../components/common/Badge'
 import { Panel } from '../components/common/Panel'
 
 export function Ambulances() {
-  const { ambulance, corridor } = useTrafficData()
+  const { ambulance } = useTrafficData()
+
 
   return (
     <div className="space-y-4">

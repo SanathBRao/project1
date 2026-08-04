@@ -14,7 +14,8 @@ function WorkflowStep({ label, active, complete }: { label: string; active: bool
 }
 
 export function GreenCorridorPanel() {
-  const { corridor, workflow, ambulance } = useTrafficData()
+  const { corridor, workflow } = useTrafficData()
+
 
   return (
     <Panel title="Green Corridor" eyebrow="Priority Routing">

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTrafficData } from '../context/TrafficDataContext'
 import { Badge } from '../components/common/Badge'
-import { Panel } from '../components/common/Panel'
 import type { Junction } from '../services/mockTrafficData'
+
 
 const stateColor: Record<Junction['state'], { dot: string; ring: string; badge: 'green' | 'red' | 'orange' }> = {
   GREEN:  { dot: 'bg-[#22C55E]', ring: 'ring-[#22C55E]/40 border-[#22C55E]/30', badge: 'green' },

@@ -294,7 +294,6 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 32,
     gap: 12,
-    backdropFilter: 'blur(20px)',
   },
   hudRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hudStat: { alignItems: 'center', backgroundColor: Colors.card, padding: 12, borderRadius: 12, minWidth: 70 },
