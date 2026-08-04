@@ -4,10 +4,11 @@ import { Headphones, Shield, Lock, Phone, AlertCircle, ArrowRight } from 'lucide
 import { useAuth } from '../context/AuthContext'
 
 export const Login: React.FC = () => {
-  const [phone, setPhone] = useState('')
-  const [password, setPassword] = useState('')
+  const [phone, setPhone] = useState('+919876543210')
+  const [password, setPassword] = useState('dispatch123')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
 
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -110,9 +111,16 @@ export const Login: React.FC = () => {
           </button>
         </form>
 
+        <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-3 text-center text-xs text-slate-400">
+          <p className="font-semibold text-slate-300">Demo Dispatcher Credentials:</p>
+          <p className="mt-0.5 font-mono text-rose-400">+919876543210 or dispatch@stms.gov.in</p>
+          <p className="font-mono text-slate-400">Password: <span className="text-white">dispatch123</span></p>
+        </div>
+
         <p className="text-center text-xs text-slate-500 font-medium">
           STMS Bengaluru · Central Emergency Dispatch v1.0
         </p>
+
       </div>
     </div>
   )

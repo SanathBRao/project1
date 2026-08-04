@@ -1,5 +1,5 @@
 """Pydantic Schemas for AI Engine & 3-Intersection Sensor Fusion API."""
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -48,5 +48,6 @@ class ThreeIntersectionPreemptionResponse(BaseModel):
     siren_confidence: float
     approach_direction: str
     three_intersection_window: List[str]
-    preemption_states: List[Dict[str, any]]
-    esp32_ack: Dict[str, any]
+    preemption_states: List[Dict[str, Any]]
+    esp32_ack: Dict[str, Any]
+
