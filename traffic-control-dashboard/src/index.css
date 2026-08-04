@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ─── Design tokens ───────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #f8fafc;
+  background: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Reset ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  color: #f8fafc;
+  background: #0f172a;
+}
+
+#root {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  text-align: left;
+}
+
+body {
+  overflow-x: hidden;
+  background:
+    linear-gradient(rgba(59, 130, 246, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 197, 94, 0.03) 1px, transparent 1px),
+    #0f172a;
+  background-size: 44px 44px;
+}
+
+h1, h2, h3, h4, p { margin: 0; letter-spacing: 0; }
+
+button, input, select, textarea { font: inherit; cursor: pointer; }
+
+::selection { color: #0f172a; background: #22c55e; }
+
+/* ─── Leaflet overrides ───────────────────────────────────── */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #0f172a;
+  font: inherit;
+}
+
+.leaflet-control-attribution,
+.leaflet-control-zoom a {
+  color: #cbd5e1 !important;
+  background: rgba(15, 23, 42, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+.leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) saturate(0.5) brightness(0.7) contrast(1.1);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  color: #f8fafc;
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 20px 40px rgba(0,0,0,.5);
+}
+
+.leaflet-popup-content { margin: 0; }
+
+/* ─── Custom map marker ───────────────────────────────────── */
+.traffic-marker {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1.5px solid rgba(248, 250, 252, 0.22);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.traffic-marker--ambulance  { color: #f8fafc; background: #ef4444; border-color: rgba(239,68,68,.5); }
+.traffic-marker--hospital   { color: #0f172a; background: #3b82f6; border-color: rgba(59,130,246,.5); }
+.traffic-marker--junction-green  { color: #0f172a; background: #22c55e; border-color: rgba(34,197,94,.5); }
+.traffic-marker--junction-red    { color: #f8fafc; background: #ef4444; border-color: rgba(239,68,68,.5); }
+.traffic-marker--junction-orange { color: #0f172a; background: #f59e0b; border-color: rgba(245,158,11,.5); }
+
+/* ─── TDOA radar background ───────────────────────────────── */
+.tdoa-radar {
+  background:
+    linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    radial-gradient(circle at center, rgba(34, 197, 94, 0.15), transparent 55%);
+  background-size: 24px 24px, 24px 24px, cover;
+}
+
+/* ─── Scrollbars ──────────────────────────────────────────── */
+.dashboard-scroll,
+* {
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  scrollbar-width: thin;
+}

@@ -1,0 +1,35 @@
+{
+  "name": "driver-app",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@tanstack/react-query": "^5.101.4",
+    "@types/react-native-maps": "^0.24.1",
+    "axios": "^1.19.0",
+    "expo": "~57.0.9",
+    "expo-constants": "^57.0.8",
+    "expo-linking": "^57.0.4",
+    "expo-location": "^57.0.7",
+    "expo-notifications": "^57.0.8",
+    "expo-router": "^57.0.9",
+    "expo-secure-store": "^57.0.1",
+    "expo-status-bar": "~57.0.1",
+    "react": "19.2.3",
+    "react-native": "0.86.2",
+    "react-native-maps": "^1.29.0",
+    "react-native-safe-area-context": "^5.8.0",
+    "react-native-screens": "^4.26.2",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web"
+  },
+  "private": true
+}
