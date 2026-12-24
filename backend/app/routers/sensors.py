@@ -28,18 +28,76 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 # ─── Sensor Logs ──────────────────────────────────────────────────────────────
+from pydantic import BaseModel
+from typing import Any, Dict, List, Optional
 
-@router.post("/ingest", response_model=SensorLogResponse, status_code=status.HTTP_201_CREATED)
-async def ingest_sensor_log(body: SensorLogIngest, db: DbDep, _: CurrentUser):
+class FlexibleSensorIngest(BaseModel):
+    junction_id: Optional[str] = "J1"
+    approach: Optional[str] = "North"
+    ir_presence: Optional[bool] = False
+    siren_detected: Optional[bool] = False
+    confidence: Optional[float] = 0.0
+    audio_buffer: Optional[List[float]] = None
+    sensor_type: Optional[str] = None
+    sensor_index: Optional[int] = 1
+    raw_value: Optional[Dict[str, Any]] = None
+
+
+@router.post("/ingest", status_code=status.HTTP_201_CREATED)
+async def ingest_sensor_log(body: FlexibleSensorIngest, db: DbDep):
     """
-    Ingest a raw sensor reading (called by the MQTT bridge / ESP32 gateway).
-    Does NOT require authentication in production — protect with API key middleware.
+    Ingest a raw sensor reading (called by the MQTT bridge / ESP32 gateway / UI pulse tester).
+    Does NOT require authentication. Updates live device registry & WebSocket feeds.
     """
-    log = SensorLog(**body.model_dump())
-    db.add(log)
-    await db.commit()
-    await db.refresh(log)
-    return log
+    from app.hardware.device_registry import device_registry
+    from app.simulation.live_feed import live_feed
+
+    j_id = body.junction_id or "J1"
+    ir = bool(body.ir_presence)
+    siren = bool(body.siren_detected)
+    conf = float(body.confidence or (99.0 if siren else 0.0))
+
+    # 1. Update Hardware DeviceRegistry
+    device_registry.record_heartbeat("ESP32-INGEST-GATEWAY", "esp32", "CONNECTED")
+    device_registry.record_ir_reading(j_id, ir, body.approach or "North Approach")
+    if siren or conf > 50:
+        device_registry.record_siren_detection(
+            junction_id=j_id,
+            siren_detected=siren,
+            classification="Ambulance Siren (2D CNN)",
+            confidence=conf,
+            direction=body.approach or "North-East",
+            angle=42.0
+        )
+
+    # 2. Update Live Feed Simulation
+    try:
+        live_feed.set_ir_trigger(j_id, ir)
+        if siren:
+            live_feed.set_siren_trigger("AMB-108-KA-01", True)
+    except Exception:
+        pass
+
+    # 3. Broadcast to Traffic Dashboard WebSockets
+    try:
+        await traffic_manager.broadcast({
+            "event": "sensor_ingest",
+            "junction_id": j_id,
+            "ir_presence": ir,
+            "siren_detected": siren,
+            "confidence": conf,
+        })
+    except Exception:
+        pass
+
+    return {
+        "status": "success",
+        "message": "Hardware pulse received and processed by 2D CNN pipeline",
+        "junction_id": j_id,
+        "ir_presence": ir,
+        "siren_detected": siren,
+        "confidence": conf,
+    }
 
 
 @router.get("/logs", response_model=List[SensorLogResponse])

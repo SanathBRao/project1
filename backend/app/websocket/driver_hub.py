@@ -102,7 +102,16 @@ async def driver_websocket(websocket: WebSocket, ambulance_id: str):
             elif msg_type == "gps_update":
                 lat = data.get("lat")
                 lng = data.get("lng")
+                speed = data.get("speed", 60)
+                heading = data.get("heading", 90)
                 if lat is not None and lng is not None:
+                    # Update live state feed
+                    try:
+                        from app.simulation.live_feed import live_feed
+                        live_feed.set_driver_telemetry(ambulance_id, lat, lng, speed, heading)
+                    except Exception:
+                        pass
+
                     # Persist GPS position to ambulance record
                     async with AsyncSessionLocal() as db:
                         result = await db.execute(
@@ -116,6 +125,15 @@ async def driver_websocket(websocket: WebSocket, ambulance_id: str):
                             await db.commit()
 
                 await websocket.send_text(json.dumps({"event": "gps_ack", "lat": lat, "lng": lng}))
+
+            elif msg_type == "siren_event":
+                siren_active = data.get("siren_active", False)
+                try:
+                    from app.simulation.live_feed import live_feed
+                    live_feed.set_siren_trigger(ambulance_id, siren_active)
+                except Exception:
+                    pass
+                await websocket.send_text(json.dumps({"event": "siren_ack", "siren_active": siren_active}))
 
     except WebSocketDisconnect:
         driver_manager.disconnect(ambulance_id)

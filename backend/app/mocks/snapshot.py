@@ -50,7 +50,7 @@ def build_real_snapshot():
         "ai": {
             "acoustic": "ACTIVE",
             "confidence": 98.4,
-            "signature": "Indian_Wail_V2",
+            "signature": "Indian_Ambulance_Siren_V1",
             "tdoa": "North-East",
             "angle": 45,
         },

@@ -1,0 +1,16 @@
+{
+  "model_name": "ESP32-CAM Ambulance Vision Classifier V2.1 (Venue Hardened)",
+  "input_shape": [
+    96,
+    96,
+    3
+  ],
+  "format": "RGB 0-1 normalized",
+  "threshold": 0.55,
+  "metrics": {
+    "accuracy": 64.7,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "dataset_summary": "Total 1546 samples (604 ambulance + 942 non-ambulance including 85 exhibition venue photos)"
+}

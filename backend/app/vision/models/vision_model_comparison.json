@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-10-27T21:04:53Z",
+  "model_architecture": "ESP32_CAM_Ambulance_CNN_V3 (Global Average Pooling)",
+  "input_dimensions": [
+    96,
+    96,
+    3
+  ],
+  "parameter_count": 615585,
+  "tflite_size_kb": 611.8,
+  "dataset_split": {
+    "strategy": "Session-Separated (Zero temporal frame leakage)",
+    "train_samples": 1060,
+    "val_samples": 90,
+    "held_out_test_samples": 90
+  },
+  "evaluation_metrics": {
+    "accuracy": 96.67,
+    "precision": 93.75,
+    "recall": 100.0,
+    "f1_score": 96.77,
+    "roc_auc": 100.0,
+    "confusion_matrix": [
+      [
+        42,
+        3
+      ],
+      [
+        0,
+        45
+      ]
+    ],
+    "optimal_threshold": 0.5,
+    "latency_ms": 13.88
+  }
+}

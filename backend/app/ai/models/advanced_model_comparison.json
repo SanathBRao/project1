@@ -1,0 +1,96 @@
+{
+  "evaluation_timestamp": "2026-10-27T22:06:49Z",
+  "leakage_prevention": "Strict Source & Fold Grouping (Zero slice sharing between splits)",
+  "dataset_split_sizes": {
+    "train": 1554,
+    "validation": 302,
+    "held_out_test": 610
+  },
+  "selected_model": "Calibrated Ensemble",
+  "models": {
+    "ExtraTrees (86-feat)": {
+      "accuracy": 96.72,
+      "precision": 82.5,
+      "recall": 71.74,
+      "f1_score": 76.74,
+      "roc_auc": 96.92,
+      "confusion_matrix": [
+        [
+          557,
+          7
+        ],
+        [
+          13,
+          33
+        ]
+      ],
+      "threshold": 0.62,
+      "inference_latency_ms": 0.1,
+      "hard_negative_rejection": 98.09,
+      "false_alarms_per_hour": 11.17
+    },
+    "Random Forest (86-feat)": {
+      "accuracy": 96.07,
+      "precision": 68.33,
+      "recall": 89.13,
+      "f1_score": 77.36,
+      "roc_auc": 96.92,
+      "confusion_matrix": [
+        [
+          545,
+          19
+        ],
+        [
+          5,
+          41
+        ]
+      ],
+      "threshold": 0.39,
+      "inference_latency_ms": 0.07,
+      "hard_negative_rejection": 96.17,
+      "false_alarms_per_hour": 30.32
+    },
+    "2D Audio CNN (Mel-Spec)": {
+      "accuracy": 26.56,
+      "precision": 9.31,
+      "recall": 100.0,
+      "f1_score": 17.04,
+      "roc_auc": 93.18,
+      "confusion_matrix": [
+        [
+          116,
+          448
+        ],
+        [
+          0,
+          46
+        ]
+      ],
+      "threshold": 0.8,
+      "inference_latency_ms": 3.88,
+      "hard_negative_rejection": 19.95,
+      "false_alarms_per_hour": 714.89
+    },
+    "Calibrated Ensemble": {
+      "accuracy": 97.21,
+      "precision": 83.72,
+      "recall": 78.26,
+      "f1_score": 80.9,
+      "roc_auc": 97.96,
+      "confusion_matrix": [
+        [
+          557,
+          7
+        ],
+        [
+          10,
+          36
+        ]
+      ],
+      "threshold": 0.78,
+      "inference_latency_ms": 3.98,
+      "hard_negative_rejection": 98.36,
+      "false_alarms_per_hour": 11.17
+    }
+  }
+}

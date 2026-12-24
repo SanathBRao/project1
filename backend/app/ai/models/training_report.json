@@ -1,0 +1,72 @@
+{
+  "project": "Acoustic & IR Fusion for Intelligent Traffic",
+  "task": "Ambulance Siren Detection \u2014 Binary Classification",
+  "classes": [
+    "NON_AMBULANCE",
+    "AMBULANCE"
+  ],
+  "timestamp": "2026-08-24T12:06:12.087891",
+  "datasets": {
+    "siren_dataset": "C:\\Users\\santh\\Downloads\\siren\\sounds",
+    "urban_dataset": "C:\\Users\\santh\\Downloads\\urban"
+  },
+  "dataset_info": {
+    "total_files": 9332,
+    "processed": 9332,
+    "class_distribution": {
+      "AMBULANCE": 200,
+      "NON_AMBULANCE": 9132
+    },
+    "train_size": 9042,
+    "train_augmented_size": 9222,
+    "val_size": 140,
+    "test_size": 150
+  },
+  "selected_model": "CNN",
+  "extratrees_metrics": {
+    "model_name": "ExtraTrees Baseline",
+    "threshold": 0.7,
+    "accuracy": 60.67,
+    "precision": 100.0,
+    "recall": 41.0,
+    "f1": 58.16,
+    "auc": 100.0,
+    "false_positives": 0,
+    "false_negatives": 59,
+    "true_positives": 41,
+    "true_negatives": 50,
+    "confusion_matrix": [
+      [
+        50,
+        0
+      ],
+      [
+        59,
+        41
+      ]
+    ]
+  },
+  "cnn_metrics": {
+    "model_name": "2D Audio CNN",
+    "threshold": 0.5,
+    "accuracy": 98.67,
+    "precision": 99.0,
+    "recall": 99.0,
+    "f1": 99.0,
+    "auc": 99.98,
+    "false_positives": 1,
+    "false_negatives": 1,
+    "true_positives": 99,
+    "true_negatives": 49,
+    "confusion_matrix": [
+      [
+        49,
+        1
+      ],
+      [
+        1,
+        99
+      ]
+    ]
+  }
+}

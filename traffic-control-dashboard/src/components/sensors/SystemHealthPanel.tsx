@@ -2,71 +2,110 @@ import { useTrafficData } from '../../context/TrafficDataContext'
 import { Panel } from '../common/Panel'
 import { Badge } from '../common/Badge'
 
-function HealthBar({ value, max = 100 }: { value: number; max?: number }) {
-  const pct = Math.round((value / max) * 100)
-  const color = pct > 80 ? '#EF4444' : pct > 60 ? '#F59E0B' : '#22C55E'
-  return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
-    </div>
-  )
-}
-
-const statusTone = (s: string): 'green' | 'red' | 'orange' =>
-  s === 'Good' || s === 'Connected' || s === 'Healthy' ? 'green' : s === 'Degraded' ? 'orange' : 'red'
-
 export function SystemHealthPanel() {
-  const { systemHealth, sensors } = useTrafficData()
+  const { systemStatus, mode, isHardwareConnected } = useTrafficData()
+
+  const devices = [
+    {
+      key: 'esp32',
+      label: 'ESP32 Microcontroller',
+      icon: '📡',
+      item: systemStatus?.devices?.esp32,
+      fallback: 'DISCONNECTED',
+    },
+    {
+      key: 'ir_sensor',
+      label: 'IR Vehicle Gantry Sensor',
+      icon: '🔴',
+      item: systemStatus?.devices?.ir_sensor,
+      fallback: 'NO DATA',
+    },
+    {
+      key: 'acoustic_ai',
+      label: '4-MEMS Acoustic AI (2D CNN)',
+      icon: '🎙',
+      item: systemStatus?.devices?.acoustic_ai,
+      fallback: 'NO DATA',
+    },
+    {
+      key: 'camera',
+      label: 'Junction Traffic Camera',
+      icon: '📷',
+      item: systemStatus?.devices?.camera,
+      fallback: 'DISCONNECTED',
+    },
+    {
+      key: 'yolo',
+      label: 'YOLO Vision Inference Engine',
+      icon: '🧠',
+      item: systemStatus?.devices?.yolo,
+      fallback: 'NOT AVAILABLE',
+    },
+    {
+      key: 'traffic_controller',
+      label: 'Traffic Signal Controller (Relays)',
+      icon: '🚦',
+      item: systemStatus?.devices?.traffic_controller,
+      fallback: 'DISCONNECTED',
+    },
+  ]
 
   return (
-    <Panel title="System Health" eyebrow="Live Telemetry">
-      {/* CPU / RAM / Temp */}
-      <div className="mb-4 space-y-3">
-        {[
-          { label: 'CPU', value: systemHealth.cpu, unit: '%' },
-          { label: 'RAM', value: systemHealth.ram, unit: '%' },
-          { label: 'Temperature', value: systemHealth.temperature, unit: '°C', max: 100 },
-        ].map((item) => (
-          <div key={item.label}>
-            <div className="mb-1 flex justify-between text-xs">
-              <span className="text-slate-400">{item.label}</span>
-              <span className="font-mono font-semibold text-slate-200">{item.value}{item.unit}</span>
+    <Panel
+      title="Hardware & AI Subsystem Connectivity"
+      eyebrow={mode === 'demo' ? 'DEMO SIMULATION' : isHardwareConnected ? 'HEARTBEAT MATRIX ACTIVE' : 'NO LIVE HARDWARE CONNECTION'}
+    >
+      <div className="space-y-2.5 text-xs">
+        {devices.map((dev) => {
+          const status = mode === 'demo' 
+            ? 'CONNECTED' 
+            : (dev.item?.status || dev.fallback)
+          const isOnline = status === 'CONNECTED'
+          const lastSeenSec = dev.item?.last_seen_seconds_ago
+
+          return (
+            <div
+              key={dev.key}
+              className={`flex items-center justify-between rounded-xl border p-2.5 transition ${
+                isOnline
+                  ? 'border-emerald-500/40 bg-emerald-500/10'
+                  : 'border-slate-800 bg-slate-900/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-sm">{dev.icon}</span>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-200 truncate text-[11px]">{dev.label}</p>
+                  <p className="text-[10px] text-slate-500 font-mono">
+                    {mode === 'demo'
+                      ? 'Simulated Node'
+                      : lastSeenSec !== undefined && lastSeenSec !== null
+                      ? `Last seen: ${lastSeenSec}s ago`
+                      : 'No heartbeat received'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'
+                  }`}
+                />
+                <Badge tone={isOnline ? 'green' : 'white'} className="text-[9px] font-bold">
+                  {status}
+                </Badge>
+              </div>
             </div>
-            <HealthBar value={item.value} max={item.max} />
-          </div>
-        ))}
+          )
+        })}
       </div>
 
-      {/* Network / MQTT / API */}
-      <div className="mb-4 grid grid-cols-3 gap-2">
-        {[
-          { label: 'Network', value: systemHealth.network },
-          { label: 'MQTT', value: systemHealth.mqtt },
-          { label: 'API', value: systemHealth.api },
-        ].map((item) => (
-          <div key={item.label} className="rounded-lg border border-slate-700/50 bg-slate-800/30 p-2 text-center">
-            <p className="text-[10px] text-slate-500">{item.label}</p>
-            <Badge tone={statusTone(item.value)} className="mt-1 text-[10px]">{item.value}</Badge>
-          </div>
-        ))}
-      </div>
-
-      {/* Sensor health */}
-      <div className="border-t border-slate-700/50 pt-3">
-        <p className="mb-2 text-xs font-semibold uppercase text-slate-400">Sensor Status</p>
-        <div className="space-y-2">
-          {[
-            { label: '🎙 Microphones', value: sensors.microphones },
-            { label: '🔴 IR Sensors', value: sensors.ir },
-            { label: '📡 ESP32', value: sensors.esp32 },
-            { label: '🍓 Raspberry Pi', value: sensors.raspberryPi },
-          ].map((s) => (
-            <div key={s.label} className="flex items-center justify-between text-sm">
-              <span className="text-slate-400">{s.label}</span>
-              <Badge tone={s.value.includes('Online') || s.value === 'Connected' ? 'green' : 'red'}>{s.value}</Badge>
-            </div>
-          ))}
-        </div>
+      <div className="mt-4 border-t border-slate-800 pt-3 text-[11px] text-slate-400 flex items-center justify-between">
+        <span>Heartbeat Timeout: 15s</span>
+        <span className="font-mono text-emerald-400">
+          {mode === 'demo' ? '6/6 Simulated' : `${systemStatus?.active_devices_count || 0}/6 Hardware Active`}
+        </span>
       </div>
     </Panel>
   )

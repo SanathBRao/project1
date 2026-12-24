@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-08-24T12:06:12.086582",
+  "dataset_total": 9332,
+  "test_set_size": 150,
+  "selection_criteria": "1. Ambulance Recall \u2192 2. Ambulance F1 \u2192 3. Ambulance Precision \u2192 4. Overall Accuracy",
+  "selected_model": "CNN",
+  "extratrees_baseline": {
+    "model_name": "ExtraTrees Baseline",
+    "threshold": 0.7,
+    "accuracy": 60.67,
+    "precision": 100.0,
+    "recall": 41.0,
+    "f1": 58.16,
+    "auc": 100.0,
+    "false_positives": 0,
+    "false_negatives": 59,
+    "true_positives": 41,
+    "true_negatives": 50,
+    "confusion_matrix": [
+      [
+        50,
+        0
+      ],
+      [
+        59,
+        41
+      ]
+    ]
+  },
+  "cnn_mel_spectrogram": {
+    "model_name": "2D Audio CNN",
+    "threshold": 0.5,
+    "accuracy": 98.67,
+    "precision": 99.0,
+    "recall": 99.0,
+    "f1": 99.0,
+    "auc": 99.98,
+    "false_positives": 1,
+    "false_negatives": 1,
+    "true_positives": 99,
+    "true_negatives": 49,
+    "confusion_matrix": [
+      [
+        49,
+        1
+      ],
+      [
+        1,
+        99
+      ]
+    ]
+  }
+}

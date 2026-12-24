@@ -10,8 +10,11 @@ from app.models.types import GUID
 
 class UserRole(str, enum.Enum):
     admin = "admin"
-    dispatcher = "dispatcher"
+    ambulance = "ambulance"
+    dispatch = "dispatch"
+    # Legacy aliases
     driver = "driver"
+    dispatcher = "dispatcher"
 
 
 class User(Base):
@@ -22,7 +25,13 @@ class User(Base):
     email = Column(String(150), unique=True, nullable=True)
     phone = Column(String(20), unique=True, nullable=True)
     password_hash = Column(String, nullable=False)
-    role = Column(String(20), nullable=False, default=UserRole.driver.value)
+    role = Column(String(20), nullable=False, default=UserRole.ambulance.value)
+    badge_id = Column(String(50), nullable=True)
+    ambulance_id = Column(String(50), nullable=True)
+    hospital_name = Column(String(150), nullable=True)
+    department = Column(String(150), nullable=True)
+    vehicle_model = Column(String(100), nullable=True)
+    station_id = Column(String(50), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

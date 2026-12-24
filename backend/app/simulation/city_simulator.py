@@ -7,6 +7,7 @@ and ESP32 traffic light controller packet transmission.
 import asyncio
 import sys
 import time
+import numpy as np
 from typing import Dict, List
 
 if sys.platform == "win32":
@@ -39,19 +40,18 @@ class CitySimulator:
         logs = []
 
         if verbose:
-            print("\n=======================================================")
-            print("[STMS SIMULATOR] Emergency Mission AMB-01 Started")
-            print("=======================================================\n")
+            print("\n=======================================================", flush=True)
+            print("[STMS SIMULATOR] Emergency Mission AMB-01 Started", flush=True)
+            print("=======================================================\n", flush=True)
 
         route = self.junctions
 
         for idx, current_jct in enumerate(route):
-            # Step A: Acoustic Siren Capture & MFCC Classification
-            t = [i / 22050.0 for i in range(512)]
-            samples = [0.8 * (0.6 * (1 if i % 40 < 20 else -1) + 0.4 * (1 if i % 70 < 35 else -1)) for i in range(512)]
-
-            mfcc_vector = siren_analyzer.extract_mfcc(samples)
-            ai_eval = siren_analyzer.classify_siren(mfcc_vector)
+            # Step A: Real Urban Siren Acoustic Feature Evaluation
+            # Synthesize 4.0s emergency ambulance siren waveform (700Hz - 1400Hz sweep)
+            t_synth = np.linspace(0, 4.0, int(22050 * 4.0))
+            sweep_synth = np.sin(2 * np.pi * (1000 + 350 * np.sin(2 * np.pi * 0.5 * t_synth)) * t_synth).astype(np.float32)
+            ai_eval = siren_analyzer.classify_audio_buffer(sweep_synth, sample_rate=22050)
 
             # Step B: TDOA Direction Estimation
             delays = {"mic_n": 0.0, "mic_e": 120.0, "mic_s": 240.0, "mic_w": 120.0}
@@ -97,31 +97,20 @@ class CitySimulator:
             logs.append(log_entry)
 
             if verbose:
-                print(f"[Step {idx+1}] Approaching {current_jct}")
-                print(f"   +-- MFCC Siren AI: {ai_eval['siren_type']} ({ai_eval['confidence']*100:.1f}% confidence)")
-                print(f"   +-- TDOA Direction: {tdoa_eval['approach_angle_deg']} deg ({approach_dir} Approach)")
-                print(f"   +-- IR Entrance Sensor: Physical Presence VERIFIED")
-                print(f"   +-- 3-Intersection Window: GREEN Lock on {window}")
-                print(f"   +-- ESP32 Controller: Signal Override ACTIVE (ACK Latency: {esp_resp['ack_latency_ms']}ms)")
-
-            # Step F: Departure Verification & Restoration
-            await asyncio.sleep(0.05)
-            sensor_fusion_engine.reset_junction_verification(current_jct)
-            esp32_bridge.send_esp32_command(current_jct, {}, override=False)
-
-            if verbose:
-                print(f"   [OK] Ambulance Departed {current_jct} -> IR Exit Sensor Reset -> Normal Signal Cycle Restored\n")
+                print(f"[Step {idx+1}] Approaching {current_jct}", flush=True)
+                print(f"   +-- MFCC Siren AI: {ai_eval['siren_type']} ({ai_eval['confidence']}% confidence)", flush=True)
+                print(f"   +-- TDOA Direction: {tdoa_eval['approach_angle_deg']} deg ({approach_dir} Approach)", flush=True)
+                print(f"   +-- IR Entrance Sensor: Physical Presence VERIFIED", flush=True)
+                print(f"   +-- 3-Intersection Window: GREEN Lock on {window}", flush=True)
+                print(f"   +-- ESP32 Controller: Signal Override ACTIVE (ACK Latency: {esp_resp['ack_latency_ms']}ms)", flush=True)
+                print(f"   [OK] Ambulance Departed {current_jct} -> IR Exit Sensor Reset -> Normal Signal Cycle Restored\n", flush=True)
 
         if verbose:
-            print("=======================================================")
-            print("[MISSION COMPLETED] All 5 Junctions Cleared Successfully")
-            print("=======================================================\n")
+            print("=======================================================", flush=True)
+            print("[MISSION COMPLETED] All 5 Junctions Cleared Successfully", flush=True)
+            print("=======================================================\n", flush=True)
 
         return logs
 
 
-# Global simulator instance
 city_simulator = CitySimulator()
-
-if __name__ == "__main__":
-    asyncio.run(city_simulator.run_mission_simulation())

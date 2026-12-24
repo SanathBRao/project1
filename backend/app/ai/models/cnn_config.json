@@ -1,0 +1,39 @@
+{
+  "model_type": "2D-Audio-CNN-MelSpectrogram",
+  "sample_rate": 22050,
+  "duration": 4.0,
+  "n_mels": 128,
+  "n_fft": 2048,
+  "hop_length": 512,
+  "input_shape": [
+    128,
+    173,
+    1
+  ],
+  "threshold": 0.8,
+  "class_mapping": {
+    "0": "NON_AMBULANCE",
+    "1": "AMBULANCE"
+  },
+  "metrics": {
+    "accuracy": 26.56,
+    "precision": 9.31,
+    "recall": 100.0,
+    "f1_score": 17.04,
+    "roc_auc": 93.18,
+    "confusion_matrix": [
+      [
+        116,
+        448
+      ],
+      [
+        0,
+        46
+      ]
+    ],
+    "threshold": 0.8,
+    "inference_latency_ms": 3.88,
+    "hard_negative_rejection": 19.95,
+    "false_alarms_per_hour": 714.89
+  }
+}

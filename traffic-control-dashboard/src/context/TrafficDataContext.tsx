@@ -1,109 +1,244 @@
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  useCallback,
   type ReactNode,
 } from 'react'
 import {
   buildTrafficSnapshot,
+  buildLiveInitialState,
   type TrafficSnapshot,
 } from '../services/mockTrafficData'
+import { trafficWS } from '../services/websocket'
+import { fetchSystemStatus, type SystemStatusResponse } from '../services/api'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Mode = 'demo' | 'live'
+export type Mode = 'demo' | 'live'
 
-type TrafficDataContextValue = TrafficSnapshot & {
+export type TrafficDataContextValue = TrafficSnapshot & {
   mode: Mode
+  userMode: Mode
+  setUserMode: (mode: Mode) => void
   wsStatus: 'connecting' | 'open' | 'closed' | 'error'
+  systemStatus: SystemStatusResponse | null
+  isHardwareConnected: boolean
 }
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 const TrafficDataContext = createContext<TrafficDataContextValue | undefined>(undefined)
 
-// ─── Detect whether backend is configured ─────────────────────────────────────
-//  Set VITE_API_URL in your .env file to enable live mode.
-//  Example:  VITE_API_URL=http://localhost:8000
-//
-//  The WebSocket URL is derived automatically:
-//    http://localhost:8000  →  ws://localhost:8000/ws/traffic
-//    https://your-server    →  wss://your-server/ws/traffic
-const RAW_API_URL = import.meta.env.VITE_API_URL as string | undefined
-const IS_LIVE = Boolean(RAW_API_URL)
-
-function toWsUrl(apiUrl: string): string {
-  return apiUrl.replace(/^http/, 'ws') + '/ws/traffic'
-}
-
 // ─── Provider ─────────────────────────────────────────────────────────────────
 export function TrafficDataProvider({ children }: { children: ReactNode }) {
-  // ── Demo state ─────────────────────────────────────────────────────────────
+  // ── User-selected mode (persisted in localStorage) ────────────────────────
+  const [userMode, setUserModeState] = useState<Mode>(() => {
+    try {
+      const stored = localStorage.getItem('stms_mode')
+      return (stored === 'live' || stored === 'demo') ? stored : 'live'
+    } catch {
+      return 'live'
+    }
+  })
+
+  const [systemStatus, setSystemStatus] = useState<SystemStatusResponse | null>(null)
+
+  const setUserMode = useCallback((mode: Mode) => {
+    setUserModeState(mode)
+    try { localStorage.setItem('stms_mode', mode) } catch { /* noop */ }
+    if (mode === 'live') {
+      // Clear all demo state immediately upon switching back to live
+      setLiveSnapshot(null)
+    }
+  }, [])
+
+  // ── Demo state (STRICTLY isolated) ─────────────────────────────────────────
   const [tick, setTick] = useState(0)
   const mockSnapshot = useMemo(() => buildTrafficSnapshot(tick), [tick])
 
-  // ── Live state ─────────────────────────────────────────────────────────────
+  // ── Live state (Pure baseline real data, no demo bleed) ────────────────────
+  const liveInitialState = useMemo(() => buildLiveInitialState(), [])
   const [liveSnapshot, setLiveSnapshot] = useState<TrafficSnapshot | null>(null)
   const [wsStatus, setWsStatus] = useState<TrafficDataContextValue['wsStatus']>('closed')
-  const wsRef = useRef<WebSocket | null>(null)
-  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // ── Demo ticker (always runs; ignored in live mode) ────────────────────────
+  // ── Demo ticker (STRICTLY only runs when user is in demo mode) ────────────
   useEffect(() => {
-    if (IS_LIVE) return   // don't burn CPU on tick when live
+    if (userMode !== 'demo') return
     const id = window.setInterval(() => setTick((v) => v + 1), 2500)
     return () => window.clearInterval(id)
-  }, [])
+  }, [userMode])
 
-  // ── WebSocket connection (only when VITE_API_URL is set) ───────────────────
-  const connect = useCallback(() => {
-    if (!IS_LIVE || !RAW_API_URL) return
+  // ── System Status Poller (Live hardware heartbeats) ────────────────────────
+  useEffect(() => {
+    let mounted = true
 
-    const url = toWsUrl(RAW_API_URL)
-    setWsStatus('connecting')
-
-    const ws = new WebSocket(url)
-    wsRef.current = ws
-
-    ws.onopen = () => setWsStatus('open')
-
-    ws.onmessage = (event: MessageEvent) => {
+    async function pollStatus() {
       try {
-        const data = JSON.parse(event.data as string) as TrafficSnapshot
-        setLiveSnapshot(data)
+        const res = await fetchSystemStatus()
+        if (mounted) {
+          setSystemStatus(res)
+        }
       } catch {
-        console.warn('[STMS] WebSocket message parse error')
+        if (mounted) {
+          setSystemStatus(null)
+        }
       }
     }
 
-    ws.onerror = () => setWsStatus('error')
-
-    ws.onclose = () => {
-      setWsStatus('closed')
-      // Auto-reconnect after 3 s
-      retryRef.current = setTimeout(connect, 3000)
+    pollStatus()
+    const interval = window.setInterval(pollStatus, 3000)
+    return () => {
+      mounted = false
+      window.clearInterval(interval)
     }
   }, [])
 
+  // ── WebSocket connection (only when user is in live mode) ─────────────────
   useEffect(() => {
-    if (!IS_LIVE) return
-    connect()
-    return () => {
-      wsRef.current?.close()
-      if (retryRef.current) clearTimeout(retryRef.current)
+    if (userMode !== 'live') {
+      setWsStatus('closed')
+      trafficWS.disconnect()
+      return
     }
-  }, [connect])
 
-  // ── Merge & expose ─────────────────────────────────────────────────────────
-  const mode: Mode = IS_LIVE ? 'live' : 'demo'
-  const snapshot: TrafficSnapshot = IS_LIVE && liveSnapshot ? liveSnapshot : mockSnapshot
+    trafficWS.connect()
+    
+    const statusInterval = window.setInterval(() => {
+      setWsStatus(trafficWS.isConnected ? 'open' : 'closed')
+    }, 1000)
+
+    const unsubscribe = trafficWS.onMessage((data) => {
+      if (data.event === 'vision_update') {
+        setLiveSnapshot((prev) => {
+          if (!prev) return prev
+          const isVerified = Boolean(data.is_verified)
+          const camLabel = isVerified
+            ? `Ambulance Verified (${(data.confidence || 0).toFixed(1)}%) [${data.hits}/${data.required_hits || 3}]`
+            : (data.is_ambulance ? `Detected (${(data.confidence || 0).toFixed(1)}%) [${data.hits || 1}/3]` : 'Scanning Scene')
+          return {
+            ...prev,
+            sensors: {
+              ...prev.sensors,
+              camera: isVerified ? 'VERIFIED' : 'ONLINE',
+            },
+            logs: [
+              {
+                time: new Date().toLocaleTimeString(),
+                label: `[ESP32-CAM] ${camLabel}`,
+                tone: isVerified ? 'orange' : 'white',
+              },
+              ...prev.logs.slice(0, 15),
+            ],
+          }
+        })
+      }
+
+      if (data.event === 'live_snapshot' || data.event === 'traffic_update') {
+        const isHw = Boolean(data.is_hardware_connected)
+
+        setLiveSnapshot((prev) => {
+          const base = prev || liveInitialState
+
+          // If no hardware is connected, keep values as clean "—"
+          if (!isHw && !data.ambulance?.lat) {
+            return {
+              ...liveInitialState,
+              isHardwareConnected: false,
+              sensors: {
+                microphones: data.sensors?.microphones || 'NO DATA',
+                ir: data.sensors?.ir || 'NO DATA',
+                esp32: data.sensors?.esp32 || 'DISCONNECTED',
+                laptop: data.sensors?.laptop || 'NOT AVAILABLE',
+                camera: data.sensors?.camera || 'DISCONNECTED',
+              },
+              logs: data.latest_event ? [
+                {
+                  time: data.latest_event.time || new Date().toLocaleTimeString(),
+                  label: data.latest_event.message,
+                  tone: 'white',
+                }
+              ] : [],
+            }
+          }
+          
+          return {
+            ...base,
+            isHardwareConnected: isHw,
+            ambulance: {
+              ...base.ambulance,
+              ...(data.ambulance || {}),
+              position: data.ambulance?.lat && data.ambulance?.lng 
+                ? [data.ambulance.lat, data.ambulance.lng] 
+                : base.ambulance.position
+            },
+            junctions: base.junctions.map(j => {
+              const dj = data.junctions?.find((x: any) => x.id === j.id)
+              if (dj) {
+                return {
+                  ...j,
+                  ...dj,
+                  state: dj.signal_state || j.state,
+                }
+              }
+              return j
+            }),
+            ai: {
+              ...base.ai,
+              ...(data.ai || {}),
+              confidence: data.ai?.confidence ?? base.ai.confidence,
+              siren: data.ai?.siren_type ?? base.ai.siren,
+              direction: data.tdoa?.direction ?? base.ai.direction,
+              angle: data.tdoa?.angle ?? base.ai.angle
+            },
+            corridor: {
+              ...base.corridor,
+              ...(data.corridor || {})
+            },
+            metrics: data.metrics ? base.metrics.map((m, i) => ({
+              ...m,
+              ...(data.metrics[i] || {})
+            })) : base.metrics,
+            sensors: {
+              ...base.sensors,
+              ...(data.sensors || {})
+            },
+            logs: data.latest_event ? [
+              {
+                time: data.latest_event.time || new Date().toLocaleTimeString(),
+                label: data.latest_event.message,
+                tone: data.latest_event.severity === 'emergency' ? 'red' : 'green',
+              },
+              ...base.logs.slice(0, 15)
+            ] : base.logs
+          }
+        })
+      }
+    })
+
+    return () => {
+      unsubscribe()
+      window.clearInterval(statusInterval)
+      trafficWS.disconnect()
+    }
+  }, [userMode, liveInitialState])
+
+  // ── Effective Mode & Snapshot Resolution ──────────────────────────────────
+  const effectiveMode: Mode = userMode === 'live' ? 'live' : 'demo'
+  const isHardwareConnected = Boolean(systemStatus?.is_hardware_connected || liveSnapshot?.isHardwareConnected)
+
+  const snapshot: TrafficSnapshot = userMode === 'live' 
+    ? (liveSnapshot || liveInitialState) 
+    : mockSnapshot
 
   const value: TrafficDataContextValue = {
     ...snapshot,
-    mode,
-    wsStatus: IS_LIVE ? wsStatus : 'open',
+    mode: effectiveMode,
+    userMode,
+    setUserMode,
+    wsStatus,
+    systemStatus,
+    isHardwareConnected,
   }
 
   return (

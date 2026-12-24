@@ -14,11 +14,9 @@ router = APIRouter(tags=["websocket"])
 async def traffic_websocket(websocket: WebSocket):
     await manager.connect(websocket)
     try:
+        # Keep connection open; live_feed background task broadcasts live_snapshot
         while True:
-            # Generate the live traffic snapshot
-            # This integrates with DB/Redis in real-world
-            snapshot = build_real_snapshot()
-            await websocket.send_json(snapshot)
-            await asyncio.sleep(2.5)
+            await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(websocket)
+

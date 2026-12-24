@@ -1,4 +1,4 @@
-export type SignalState = 'GREEN' | 'RED' | 'ORANGE'
+export type SignalState = 'GREEN' | 'RED' | 'ORANGE' | '—'
 
 export type Tone = 'green' | 'red' | 'blue' | 'orange' | 'white'
 
@@ -88,7 +88,8 @@ export type SensorHealth = {
   microphones: string
   ir: string
   esp32: string
-  raspberryPi: string
+  laptop: string
+  camera?: string
 }
 
 export type CorridorStatus = {
@@ -114,6 +115,7 @@ export type WorkflowStep = {
 }
 
 export type TrafficSnapshot = {
+  isHardwareConnected?: boolean
   metrics: Metric[]
   ambulance: Ambulance
   junctions: Junction[]
@@ -141,296 +143,347 @@ const ambulanceRoute: LatLngTuple[] = [
 
 const hospitals: Hospital[] = [
   {
-    name: 'Victoria Hospital',
-    capacity: 'ER bay ready',
+    name: 'Victoria Hospital ER Hub',
+    capacity: 'Trauma Center Active',
     position: [12.9704, 77.5925],
   },
   {
-    name: 'St. Johns Trauma Center',
-    capacity: 'Cardiac team online',
-    position: [12.9347, 77.6186],
+    name: 'Bowring & Lady Curzon Hospital',
+    capacity: 'Emergency Wing Online',
+    position: [12.9818, 77.6042],
   },
   {
-    name: 'Command Medical Hub',
-    capacity: 'Dispatch linked',
-    position: [12.9782, 77.6032],
+    name: 'Command Hospital Air Force',
+    capacity: 'Critical Care Linked',
+    position: [12.9632, 77.6321],
   },
 ]
 
-const analytics: AnalyticsPoint[] = [
-  {
-    label: 'Mon',
-    emergencies: 8,
-    accuracy: 97.8,
-    delaySaved: 12,
-    falsePositives: 2,
-    averageSpeed: 49,
-  },
-  {
-    label: 'Tue',
-    emergencies: 10,
-    accuracy: 98.1,
-    delaySaved: 15,
-    falsePositives: 1,
-    averageSpeed: 52,
-  },
-  {
-    label: 'Wed',
-    emergencies: 7,
-    accuracy: 98.4,
-    delaySaved: 13,
-    falsePositives: 1,
-    averageSpeed: 51,
-  },
-  {
-    label: 'Thu',
-    emergencies: 12,
-    accuracy: 98.8,
-    delaySaved: 19,
-    falsePositives: 0,
-    averageSpeed: 55,
-  },
-  {
-    label: 'Fri',
-    emergencies: 9,
-    accuracy: 98.6,
-    delaySaved: 16,
-    falsePositives: 1,
-    averageSpeed: 53,
-  },
-  {
-    label: 'Sat',
-    emergencies: 11,
-    accuracy: 99.1,
-    delaySaved: 21,
-    falsePositives: 0,
-    averageSpeed: 57,
-  },
+const demoAnalytics: AnalyticsPoint[] = [
+  { label: 'Mon', emergencies: 8, accuracy: 97.8, delaySaved: 12, falsePositives: 2, averageSpeed: 49 },
+  { label: 'Tue', emergencies: 10, accuracy: 98.1, delaySaved: 15, falsePositives: 1, averageSpeed: 52 },
+  { label: 'Wed', emergencies: 7, accuracy: 98.4, delaySaved: 13, falsePositives: 1, averageSpeed: 51 },
+  { label: 'Thu', emergencies: 12, accuracy: 98.8, delaySaved: 19, falsePositives: 0, averageSpeed: 55 },
+  { label: 'Fri', emergencies: 9, accuracy: 98.6, delaySaved: 16, falsePositives: 1, averageSpeed: 53 },
+  { label: 'Sat', emergencies: 11, accuracy: 99.1, delaySaved: 21, falsePositives: 0, averageSpeed: 57 },
 ]
 
-const workflowLabels = [
-  'Emergency dispatched',
-  'Ambulance moving',
-  'GPS route locked',
-  'Siren detected',
-  'TDOA direction resolved',
-  'IR verified',
-  'Green corridor active',
-  'Signals sequencing',
-  'Route cleared',
-  'Normal mode restored',
+const demoWorkflowLabels = [
+  '[DEMO] Emergency dispatched',
+  '[DEMO] Ambulance moving',
+  '[DEMO] GPS route locked',
+  '[DEMO] Siren detected (2D CNN)',
+  '[DEMO] TDOA direction resolved',
+  '[DEMO] IR vehicle verified',
+  '[DEMO] Green corridor active',
+  '[DEMO] Signals sequencing',
+  '[DEMO] Route cleared',
+  '[DEMO] Normal mode restored',
 ]
 
-export function buildTrafficSnapshot(tick: number): TrafficSnapshot {
-  const routeIndex = tick % ambulanceRoute.length
-  const activeSignal =
-    routeIndex < 2 ? 'Junction 2' : routeIndex < 4 ? 'Junction 3' : 'Junction 5'
-  const speed = 61 + ((tick * 3) % 9)
-  const confidence = 98.2 + (tick % 5) * 0.12
-  const completedSteps = Math.min(workflowLabels.length, 5 + (tick % 6))
-
+/**
+ * PURE LIVE INITIAL STATE — ZERO FABRICATION
+ * Used in Live Mode when waiting for hardware heartbeats.
+ * Every value explicitly reports "—" or "Waiting for live data".
+ */
+export function buildLiveInitialState(): TrafficSnapshot {
   const junctions: Junction[] = [
     {
       id: 'J1',
-      name: 'Junction 1',
-      state: 'GREEN',
-      queue: 11 + (tick % 4),
-      timing: '00:42',
-      sensorStatus: 'Stable',
-      lastEmergency: '10:24',
-      density: 34,
-      position: [12.9701, 77.5908],
+      name: 'Junction 1 - MG Road Signal',
+      state: '—',
+      queue: 0,
+      timing: '—',
+      sensorStatus: 'DISCONNECTED',
+      lastEmergency: 'No live events',
+      density: 0,
+      position: [12.9710, 77.5922],
     },
     {
       id: 'J2',
-      name: 'Junction 2',
-      state: 'GREEN',
-      queue: 6 + (tick % 3),
-      timing: '00:58',
-      sensorStatus: 'Priority locked',
-      lastEmergency: '10:24',
-      density: 22,
-      position: [12.9718, 77.5937],
+      name: 'Junction 2 - Brigade Road Cross',
+      state: '—',
+      queue: 0,
+      timing: '—',
+      sensorStatus: 'DISCONNECTED',
+      lastEmergency: 'No live events',
+      density: 0,
+      position: [12.9725, 77.5946],
     },
     {
       id: 'J3',
-      name: 'Junction 3',
-      state: routeIndex > 1 ? 'GREEN' : 'RED',
-      queue: 19 - (tick % 5),
-      timing: routeIndex > 1 ? '01:12' : '00:18',
-      sensorStatus: 'IR ready',
-      lastEmergency: '10:25',
-      density: 48,
-      position: [12.9735, 77.5962],
-    },
-    {
-      id: 'J4',
-      name: 'Junction 4',
-      state: 'RED',
-      queue: 27 + (tick % 4),
-      timing: '00:31',
-      sensorStatus: 'Stable',
-      lastEmergency: '09:48',
-      density: 63,
-      position: [12.9722, 77.599],
-    },
-    {
-      id: 'J5',
-      name: 'Junction 5',
-      state: routeIndex > 3 ? 'GREEN' : 'RED',
-      queue: 14 - (tick % 3),
-      timing: routeIndex > 3 ? '01:04' : '00:22',
-      sensorStatus: 'Acoustic linked',
-      lastEmergency: '10:25',
-      density: 37,
-      position: [12.9755, 77.5992],
-    },
-    {
-      id: 'J6',
-      name: 'Junction 6',
-      state: 'RED',
-      queue: 31 + (tick % 5),
-      timing: '00:27',
-      sensorStatus: 'Stable',
-      lastEmergency: '09:12',
-      density: 71,
-      position: [12.978, 77.6022],
+      name: 'Junction 3 - Residency Road',
+      state: '—',
+      queue: 0,
+      timing: '—',
+      sensorStatus: 'DISCONNECTED',
+      lastEmergency: 'No live events',
+      density: 0,
+      position: [12.9740, 77.5967],
     },
   ]
 
   return {
+    isHardwareConnected: false,
     metrics: [
       {
-        label: 'Emergency Vehicles',
-        value: `${4 + (tick % 2)}`,
-        detail: '2 assigned, 2 standby',
-        tone: 'red',
+        label: 'Active Emergencies',
+        value: '—',
+        detail: 'Waiting for live data',
+        tone: 'white',
       },
       {
-        label: 'Current Emergencies',
-        value: `${1 + (tick % 2)}`,
-        detail: 'One route in priority mode',
-        tone: 'orange',
+        label: 'Acoustic AI Confidence',
+        value: '—',
+        detail: 'Waiting for microphone',
+        tone: 'white',
       },
       {
-        label: 'Signals Online',
-        value: '6/6',
-        detail: 'All junction controllers linked',
-        tone: 'green',
+        label: 'Traffic Signals Online',
+        value: '—',
+        detail: 'Traffic Controller Offline',
+        tone: 'white',
       },
       {
         label: 'Green Corridors',
-        value: '1',
-        detail: 'AMB-102 corridor active',
-        tone: 'green',
+        value: '—',
+        detail: 'Waiting for live data',
+        tone: 'white',
       },
       {
-        label: 'Avg Response Time',
-        value: `${(4.1 + (tick % 3) * 0.1).toFixed(1)} min`,
-        detail: 'Down 38 sec today',
-        tone: 'blue',
+        label: 'IR Vehicle Sensors',
+        value: '—',
+        detail: 'IR Sensor Offline',
+        tone: 'white',
       },
       {
-        label: 'Detection Accuracy',
-        value: `${confidence.toFixed(1)}%`,
-        detail: 'CNN-LSTM acoustic model',
+        label: 'Hardware Telemetry',
+        value: '0/6',
+        detail: 'Waiting for Heartbeats',
         tone: 'white',
       },
     ],
     ambulance: {
-      id: 'AMB-102',
-      driver: 'Ravi Kumar',
-      hospital: 'Victoria Hospital',
+      id: '—',
+      driver: '—',
+      hospital: '—',
+      eta: '—',
+      speed: 0,
+      currentSignal: '—',
+      destination: 'Waiting for live GPS',
+      confidence: 0,
+      corridor: 'No active pre-emption',
+      position: [12.9710, 77.5922],
+    },
+    junctions,
+    hospitals,
+    logs: [],
+    notifications: [],
+    analytics: [],
+    systemHealth: {
+      cpu: 0,
+      ram: 0,
+      temperature: 0,
+      network: 'Standby (Port 8000)',
+      mqtt: 'Disconnected',
+      api: 'FastAPI Listening',
+    },
+    ai: {
+      acoustic: 'NO DATA',
+      confidence: 0,
+      siren: 'Not connected',
+      model: '2D Audio CNN',
+      feature: 'Microphone Offline',
+      lastDetection: 'Waiting for microphone connection',
+      direction: '—',
+      angle: 0,
+    },
+    sensors: {
+      microphones: 'NO DATA',
+      ir: 'NO DATA',
+      esp32: 'DISCONNECTED',
+      laptop: 'NOT AVAILABLE',
+      camera: 'DISCONNECTED',
+    },
+    corridor: {
+      ambulance: '—',
+      status: 'INACTIVE',
+      currentSignal: 'Traffic Controller Offline',
+      nextSignal: '—',
+      thirdSignal: '—',
+      eta: '—',
+    },
+    route: [],
+    trafficDensity: [],
+    workflow: [
+      { label: 'System Live Monitoring', active: false, complete: false },
+      { label: 'Waiting for ESP32 / Sensor Heartbeat', active: false, complete: false },
+      { label: 'Acoustic 2D CNN Standby', active: false, complete: false },
+      { label: 'IR Lane Verification Standby', active: false, complete: false },
+      { label: 'Green Corridor Ready', active: false, complete: false },
+    ],
+  }
+}
+
+/**
+ * ISOLATED DEMO SIMULATION SNAPSHOT
+ * Only executed when user explicitly selects DEMO MODE.
+ * Every item is stamped as simulated data.
+ */
+export function buildTrafficSnapshot(tick: number): TrafficSnapshot {
+  const routeIndex = tick % ambulanceRoute.length
+  const activeSignal = routeIndex < 2 ? 'Junction 2' : routeIndex < 4 ? 'Junction 3' : 'Junction 1'
+  const speed = 60 + ((tick * 3) % 12)
+  const confidence = 98.4 + (tick % 5) * 0.15
+  const completedSteps = Math.min(demoWorkflowLabels.length, 4 + (tick % 7))
+
+  const junctions: Junction[] = [
+    {
+      id: 'J1',
+      name: 'Junction 1 - MG Road [DEMO]',
+      state: routeIndex === 0 ? 'GREEN' : 'RED',
+      queue: 11 + (tick % 4),
+      timing: '00:45',
+      sensorStatus: 'Simulation Active',
+      lastEmergency: '10:24',
+      density: 34,
+      position: [12.9710, 77.5922],
+    },
+    {
+      id: 'J2',
+      name: 'Junction 2 - Brigade Road [DEMO]',
+      state: routeIndex === 1 ? 'GREEN' : 'ORANGE',
+      queue: 6 + (tick % 3),
+      timing: '00:30',
+      sensorStatus: 'Simulation Active',
+      lastEmergency: '10:24',
+      density: 22,
+      position: [12.9725, 77.5946],
+    },
+    {
+      id: 'J3',
+      name: 'Junction 3 - Residency Road [DEMO]',
+      state: routeIndex > 1 ? 'GREEN' : 'RED',
+      queue: 15 - (tick % 4),
+      timing: '00:50',
+      sensorStatus: 'Simulation Active',
+      lastEmergency: '10:25',
+      density: 40,
+      position: [12.9740, 77.5967],
+    },
+  ]
+
+  return {
+    isHardwareConnected: true,
+    metrics: [
+      {
+        label: '[DEMO] Active Emergencies',
+        value: '1 Active',
+        detail: 'Simulated Priority Pre-emption',
+        tone: 'red',
+      },
+      {
+        label: '[DEMO] Acoustic AI Confidence',
+        value: `${confidence.toFixed(1)}%`,
+        detail: 'Simulated 2D CNN Inference',
+        tone: 'red',
+      },
+      {
+        label: '[DEMO] Signals Controlled',
+        value: '3/3',
+        detail: 'Simulated Green Wave Corridor',
+        tone: 'green',
+      },
+      {
+        label: '[DEMO] Green Corridors',
+        value: '1 Active',
+        detail: 'AMB-108 Corridor Cleared',
+        tone: 'green',
+      },
+      {
+        label: '[DEMO] IR Vehicle Sensors',
+        value: '1/1',
+        detail: 'Vehicle Verified on Lane 1',
+        tone: 'green',
+      },
+      {
+        label: '[DEMO] System Telemetry',
+        value: '6/6',
+        detail: 'Simulation Engine Active',
+        tone: 'blue',
+      },
+    ],
+    ambulance: {
+      id: 'AMB-108-KA-01 [DEMO]',
+      driver: 'Ravi Kumar (Pilot)',
+      hospital: 'Victoria Hospital Base',
       eta: `${4 - Math.min(routeIndex, 3)} min`,
       speed,
       currentSignal: activeSignal,
-      destination: 'Victoria Hospital',
+      destination: 'Victoria Hospital Trauma Center',
       confidence,
-      corridor: 'J2 -> J3 -> J5',
+      corridor: 'Pre-emption: J1 -> J2 -> J3',
       position: ambulanceRoute[routeIndex],
     },
     junctions,
     hospitals,
     logs: [
-      { time: '10:20', label: 'Driver accepted mission', tone: 'blue' },
-      { time: '10:23', label: 'GPS route started', tone: 'blue' },
-      { time: '10:24', label: 'Acoustic detection confirmed', tone: 'green' },
-      { time: '10:24', label: 'IR verified ambulance lane', tone: 'green' },
-      { time: '10:24', label: 'Green corridor activated', tone: 'green' },
-      { time: '10:25', label: 'Ambulance cleared J2', tone: 'orange' },
-      { time: '10:25', label: 'Normal mode queued for restore', tone: 'white' },
+      { time: '10:20', label: '[DEMO] Mission assigned to AMB-108-KA-01', tone: 'blue' },
+      { time: '10:23', label: '[DEMO] GPS coordinate stream locked', tone: 'blue' },
+      { time: '10:24', label: '[DEMO] 2D Audio CNN detected siren at J1 (98.6%)', tone: 'green' },
+      { time: '10:24', label: '[DEMO] IR sensor confirmed vehicle presence', tone: 'green' },
+      { time: '10:24', label: '[DEMO] Green wave pre-emption activated at J1', tone: 'green' },
+      { time: '10:25', label: '[DEMO] Pre-clearing sequence triggered at J2', tone: 'orange' },
     ],
     notifications: [
-      { id: 'n1', label: 'New emergency', tone: 'red', time: 'Now' },
-      { id: 'n2', label: 'AI restarted', tone: 'blue', time: '2 min' },
-      { id: 'n3', label: 'GPS quality recovered', tone: 'green', time: '4 min' },
-      { id: 'n4', label: 'Sensor J4 needs review', tone: 'orange', time: '8 min' },
+      { id: 'n1', label: '[DEMO] Simulated siren event generated', tone: 'red', time: 'Now' },
+      { id: 'n2', label: '[DEMO] Simulated green corridor active', tone: 'green', time: '1 min' },
     ],
-    analytics,
+    analytics: demoAnalytics,
     systemHealth: {
-      cpu: 32 + (tick % 8),
-      ram: 29 + (tick % 5),
-      temperature: 49 + (tick % 3),
-      network: 'Good',
-      mqtt: 'Connected',
-      api: 'Healthy',
+      cpu: 35 + (tick % 6),
+      ram: 42 + (tick % 4),
+      temperature: 50 + (tick % 2),
+      network: 'Simulation Loop',
+      mqtt: 'Simulated',
+      api: 'Simulated',
     },
     ai: {
-      acoustic: 'ACTIVE',
+      acoustic: 'ACTIVE_EMERGENCY',
       confidence,
-      siren: 'Indian Wail',
-      model: 'CNN-LSTM',
-      feature: 'MFCC running',
-      lastDetection: new Date(Date.now() - 8000).toLocaleTimeString([], {
+      siren: 'Ambulance Siren (Indian Standard)',
+      model: '2D Audio CNN (Mel-Spectrogram)',
+      feature: 'Log-Mel Spectrogram (128x173)',
+      lastDetection: new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
       }),
       direction: 'North-East',
-      angle: 38,
+      angle: 38.4,
     },
     sensors: {
-      microphones: '4/4 Online',
-      ir: '4/4 Online',
-      esp32: 'Connected',
-      raspberryPi: 'Connected',
+      microphones: '4/4 [DEMO]',
+      ir: 'Verified [DEMO]',
+      esp32: 'Simulated',
+      laptop: 'Simulated',
+      camera: 'Simulated',
     },
     corridor: {
-      ambulance: 'AMB-102',
+      ambulance: 'AMB-108-KA-01',
       status: 'ACTIVE',
-      currentSignal: 'Junction 2',
-      nextSignal: 'Junction 3',
-      thirdSignal: 'Junction 5',
-      eta: '1 min 24 sec',
+      currentSignal: 'Junction 1 - MG Road',
+      nextSignal: 'Junction 2 - Brigade Road',
+      thirdSignal: 'Junction 3 - Residency Road',
+      eta: '1 min 20 sec',
     },
     route: ambulanceRoute,
     trafficDensity: [
-      {
-        id: 'd1',
-        from: [12.9694, 77.5893],
-        to: [12.9719, 77.5938],
-        density: 26,
-      },
-      {
-        id: 'd2',
-        from: [12.9719, 77.5938],
-        to: [12.9748, 77.5981],
-        density: 42,
-      },
-      {
-        id: 'd3',
-        from: [12.9748, 77.5981],
-        to: [12.9781, 77.6024],
-        density: 68,
-      },
-      {
-        id: 'd4',
-        from: [12.9721, 77.599],
-        to: [12.9347, 77.6186],
-        density: 74,
-      },
+      { id: 'd1', from: [12.9694, 77.5893], to: [12.9719, 77.5938], density: 26 },
+      { id: 'd2', from: [12.9719, 77.5938], to: [12.9748, 77.5981], density: 42 },
+      { id: 'd3', from: [12.9748, 77.5981], to: [12.9781, 77.6024], density: 68 },
     ],
-    workflow: workflowLabels.map((label, index) => ({
+    workflow: demoWorkflowLabels.map((label, index) => ({
       label,
       active: index === completedSteps - 1,
       complete: index < completedSteps,

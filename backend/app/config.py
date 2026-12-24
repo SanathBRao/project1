@@ -1,30 +1,40 @@
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Database (SQLite for dev, PostgreSQL for production)
-    DATABASE_URL: str = "sqlite+aiosqlite:///./stms.db"
+    # Database (Defaults to SQLite for local dev, PostgreSQL for cloud)
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./stms.db")
 
     # JWT
-    SECRET_KEY: str = "change-me"
+    SECRET_KEY: str = os.getenv("JWT_SECRET", os.getenv("SECRET_KEY", "stms-karnataka-smart-traffic-jwt-key-2026"))
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
-    # MQTT
-    MQTT_HOST: str = "localhost"
-    MQTT_PORT: int = 1883
-    MQTT_USERNAME: str = ""
-    MQTT_PASSWORD: str = ""
+    # Server Port & Host
+    PORT: int = int(os.getenv("PORT", "8000"))
+    HOST: str = os.getenv("HOST", "0.0.0.0")
 
-    # App
-    APP_ENV: str = "development"
-    ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
+    # MQTT
+    MQTT_HOST: str = os.getenv("MQTT_HOST", "localhost")
+    MQTT_PORT: int = int(os.getenv("MQTT_PORT", "1883"))
+    MQTT_USERNAME: str = os.getenv("MQTT_USERNAME", "")
+    MQTT_PASSWORD: str = os.getenv("MQTT_PASSWORD", "")
+
+    # App & CORS
+    APP_ENV: str = os.getenv("APP_ENV", "production")
+    ALLOWED_ORIGINS: str = os.getenv(
+        "ALLOWED_ORIGINS",
+        os.getenv("CORS_ORIGIN", "*")
+    )
 
     @property
     def origins_list(self) -> list[str]:
-        return [o.strip() for o in self.ALLOWED_ORIGINS.split(",")]
+        if self.ALLOWED_ORIGINS == "*":
+            return ["*"]
+        return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
 
 
 settings = Settings()

@@ -33,6 +33,9 @@ __pycache__/
 !.env.example
 !**/.env.example
 
+# Large ML dataset caches (exceed GitHub 100MB limit)
+*.npz
+
 # IDE & OS files
 .vscode/
 .idea/
